@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Airline Matcher - BTech Project</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --secondary: #34a853;
+            --glass: rgba(255, 255, 255, 0.94);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 20px;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1600&q=80');
+            background-size: cover; background-position: center; background-attachment: fixed;
+        }
+
+        .container {
+            background: var(--glass);
+            padding: 35px; border-radius: 20px; width: 100%; max-width: 550px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        h2 { color: var(--primary); text-align: center; margin: 0; font-size: 26px; }
+        .guide { text-align: center; font-size: 13px; color: #555; margin-bottom: 20px; font-weight: 600; }
+
+        .row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .col { flex: 1; }
+
+        label { display: block; font-weight: bold; font-size: 12px; margin-bottom: 5px; color: #444; text-transform: uppercase; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+
+        .btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn:hover { background: #1557b0; transform: translateY(-2px); }
+
+        #resultBox { margin-top: 25px; padding: 20px; background: #f1f8ff; border-radius: 12px; display: none; border-left: 6px solid var(--primary); animation: slideIn 0.5s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .footer { margin-top: 25px; font-size: 11px; text-align: center; color: #666; border-top: 1px solid #ddd; padding-top: 15px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+
+
+<div class="container">
+    <h2>✈️ Airline Recommender</h2>
+
+    <div class="row">
+        <div class="col">
+            <label>From (Source)</label>
+            <select id="source">
+                <option value="0">Delhi</option>
+                <option value="1">Mumbai</option>
+                <option value="2">Bangalore</option>
+                <option value="3">Hyderabad</option>
+                <option value="4">Chennai</option>
+                <option value="5">Kolkata</option>
+            </select>
+        </div>
+        <div class="col">
+            <label>To (Destination)</label>
+            <select id="destination">
+                <option value="1">Mumbai</option>
+                <option value="0">Delhi</option>
+                <option value="2">Bangalore</option>
+                <option value="3">Hyderabad</option>
+                <option value="4">Chennai</option>
+                <option value="5">Kolkata</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Travel Class</label>
+            <select id="travelClass">
+                <option value="0">Economy (Normal)</option>
+                <option value="1">Business Class</option>
+            </select>
+        </div>
+        <div class="col">
+            <label>Preferred Seat</label>
+            <select id="seatType">
+                <option value="0">Window Seat</option>
+                <option value="1">Aisle Seat</option>
+                <option value="2">Middle Seat</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Max Budget (INR)</label>
+            <input type="number" id="price" placeholder="e.g. 6000">
+        </div>
+        <div class="col">
+            <label>Min Rating (1-5)</label>
+            <input type="number" id="rating" step="0.1" placeholder="e.g. 4.2">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Stops</label>
+            <select id="stops">
+                <option value="0">Direct (0 Stops)</option>
+                <option value="1">1 Stop</option>
+                <option value="2">2+ Stops</option>
+            </select>
+        </div>
+        <div class="col">
+            <label>Flight Time (0-23)</label>
+            <input type="number" id="hour" placeholder="e.g. 15 (3 PM)">
+        </div>
+    </div>
+
+    <button class="btn" onclick="getRecommendation()">Find Best Airline</button>
+
+    <div id="resultBox">
+        <span style="font-weight: bold; color: #555;">RECOMMENDED AIRLINE:</span>
+        <div id="airName" style="font-size: 24px; color: var(--primary); font-weight: bold; margin: 5px 0;"></div>
+        <p id="airExp" style="font-size: 14px; color: #444; margin-bottom: 15px;"></p>
+        
+        <hr>
+        <label>Rate this Suggestion:</label>
+        <select id="uRate" style="margin-bottom: 10px;">
+            <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+            <option value="4">⭐⭐⭐⭐ Good</option>
+            <option value="3">⭐⭐⭐ Average</option>
+        </select>
+        <button class="btn" style="background: var(--secondary);" onclick="sendFeedback()">Submit Feedback</button>
+    </div>
+</div>
+
+<script>
+    async function getRecommendation() {
+        const payload = {
+            source: document.getElementById('source').value,
+            destination: document.getElementById('destination').value,
+            travelClass: document.getElementById('travelClass').value,
+            seatType: document.getElementById('seatType').value,
+            price: document.getElementById('price').value,
+            rating: document.getElementById('rating').value,
+            stops: document.getElementById('stops').value,
+            hour: document.getElementById('hour').value,
+            duration: 120 // Static duration for simplicity
+        };
+
+        // Check for empty fields
+        if(!payload.price || !payload.rating || !payload.hour) {
+            alert("Please fill in all fields!");
+            return;
+        }
+
+        const response = await fetch('/predict', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        
+        const data = await response.json();
+        if(response.ok) {
+            document.getElementById('resultBox').style.display = 'block';
+            document.getElementById('airName').innerText = data.airline;
+            document.getElementById('airExp').innerText = data.explanation;
+        } else {
+            alert("Error: " + data.error);
+        }
+    }
+
+    async function sendFeedback() {
+        const res = await fetch('/feedback', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                airline: document.getElementById('airName').innerText, 
+                rating: document.getElementById('uRate').value
+            })
+        });
+        const data = await res.json();
+        alert(data.message);
+    }
+</script>
+</body>
+</html>
